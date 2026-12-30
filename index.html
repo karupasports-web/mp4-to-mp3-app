@@ -1,0 +1,342 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#101827">
+  <meta name="description" content="スマホの画面録画などの動画から音声をMP3に変換。ファイルは端末内で処理され、サーバーにアップロードされません。">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="MP4 to MP3">
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="apple-touch-icon" href="./icons/icon-192.png">
+  <title>動画・画面録画 to MP3 変換</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #0b1220;
+      --panel: #121d2e;
+      --panel-2: #17253a;
+      --text: #f4f7fb;
+      --muted: #a9b7ca;
+      --line: #2b3b53;
+      --accent: #78a9ff;
+      --accent-strong: #477ee8;
+      --success: #62d6a2;
+      --danger: #ff8989;
+      font-family: -apple-system, BlinkMacSystemFont, "Hiragino Kaku Gothic ProN", "Yu Gothic", Meiryo, sans-serif;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      min-height: 100dvh;
+      background: radial-gradient(900px 500px at 50% -15%, #1f3e69 0%, transparent 58%), var(--bg);
+      color: var(--text);
+      padding: max(22px, env(safe-area-inset-top)) 16px max(28px, env(safe-area-inset-bottom));
+    }
+    .shell { width: min(100%, 620px); margin: 0 auto; }
+    header { text-align: center; padding: 28px 8px 22px; }
+    .brand-mark {
+      width: 58px; height: 58px; margin: 0 auto 16px; border-radius: 18px;
+      display: grid; place-items: center; background: linear-gradient(145deg, #7db5ff, #477ee8);
+      color: #071326; font-size: 18px; font-weight: 900; letter-spacing: -1px;
+      box-shadow: 0 10px 30px #477ee833;
+    }
+    h1 { margin: 0; font-size: clamp(25px, 6vw, 34px); letter-spacing: -.04em; }
+    .subtitle { margin: 10px auto 0; color: var(--muted); line-height: 1.7; font-size: 14px; }
+    .card {
+      background: color-mix(in srgb, var(--panel) 94%, transparent);
+      border: 1px solid var(--line); border-radius: 24px; padding: 22px;
+      box-shadow: 0 18px 54px #00000035;
+    }
+    .step-label { display: flex; align-items: center; gap: 9px; font-size: 14px; font-weight: 750; margin: 0 0 14px; }
+    .step-number { width: 25px; height: 25px; border-radius: 50%; display: grid; place-items: center; background: #243b5a; color: #cfe0ff; font-size: 12px; }
+    .dropzone {
+      border: 1.5px dashed #52719b; border-radius: 18px; min-height: 190px; padding: 24px 16px;
+      display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center;
+      background: #18283e; transition: border-color .15s, background .15s;
+    }
+    .dropzone.dragover { border-color: var(--accent); background: #203957; }
+    .file-icon { width: 48px; height: 48px; border-radius: 15px; display: grid; place-items: center; background: #29466e; margin-bottom: 12px; }
+    .file-icon svg { width: 25px; height: 25px; }
+    .drop-title { font-weight: 750; font-size: 16px; }
+    .drop-hint { margin-top: 7px; color: var(--muted); font-size: 12px; line-height: 1.6; }
+    .file-button, .primary-button, .download-button {
+      appearance: none; border: 0; border-radius: 14px; min-height: 52px; padding: 0 20px;
+      display: inline-flex; align-items: center; justify-content: center; gap: 9px;
+      font: inherit; font-size: 15px; font-weight: 800; cursor: pointer; text-decoration: none;
+      -webkit-tap-highlight-color: transparent; touch-action: manipulation;
+    }
+    .file-button { margin-top: 17px; background: #eaf2ff; color: #11223b; }
+    .file-button:active, .primary-button:active, .download-button:active { transform: translateY(1px); }
+    input[type=file] { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; border: 0; }
+    .file-info { display: none; margin-top: 14px; padding: 13px 14px; background: var(--panel-2); border: 1px solid var(--line); border-radius: 14px; text-align: left; }
+    .file-info.visible { display: block; }
+    .file-name { font-size: 13px; font-weight: 750; overflow-wrap: anywhere; }
+    .file-size { color: var(--muted); font-size: 12px; margin-top: 4px; }
+    .actions { margin-top: 20px; }
+    .primary-button, .download-button { width: 100%; background: linear-gradient(100deg, #8bbcff, #6398f0); color: #09182e; box-shadow: 0 9px 24px #477ee82e; }
+    .primary-button:disabled { opacity: .42; cursor: not-allowed; box-shadow: none; }
+    .download-button { background: linear-gradient(100deg, #8be7bd, #54c995); color: #06271a; }
+    .status-area { margin-top: 18px; display: none; }
+    .status-area.visible { display: block; }
+    .status-line { display: flex; justify-content: space-between; gap: 10px; font-size: 12px; color: var(--muted); margin-bottom: 9px; }
+    progress { width: 100%; height: 9px; border: 0; border-radius: 99px; overflow: hidden; background: #26364c; }
+    progress::-webkit-progress-bar { background: #26364c; border-radius: 99px; }
+    progress::-webkit-progress-value { background: linear-gradient(90deg, #71a8ff, #8be7bd); border-radius: 99px; }
+    progress::-moz-progress-bar { background: linear-gradient(90deg, #71a8ff, #8be7bd); border-radius: 99px; }
+    .status-message { margin-top: 10px; font-size: 12px; color: var(--muted); line-height: 1.6; }
+    .error { color: var(--danger); }
+    .result { margin-top: 16px; padding: 16px; border-radius: 16px; border: 1px solid #34634f; background: #142d27; display: none; }
+    .result.visible { display: block; }
+    .result-title { color: var(--success); font-weight: 800; font-size: 14px; margin-bottom: 7px; }
+    .result-name { color: #d6f6e7; font-size: 12px; overflow-wrap: anywhere; margin-bottom: 13px; }
+    .notice { margin: 16px 3px 0; display: flex; gap: 10px; color: var(--muted); font-size: 12px; line-height: 1.7; }
+    .notice svg { flex: 0 0 17px; margin-top: 2px; }
+    .help { margin-top: 22px; padding: 18px 20px; border: 1px solid var(--line); border-radius: 18px; background: #101a2a; }
+    .help h2 { margin: 0 0 10px; font-size: 14px; }
+    .help p { margin: 6px 0; color: var(--muted); font-size: 12px; line-height: 1.7; }
+    footer { text-align: center; color: #8292a9; font-size: 11px; padding: 20px 8px 4px; }
+    .hidden { display: none !important; }
+    @media (max-width: 420px) { .card { padding: 16px; border-radius: 20px; } header { padding-top: 18px; } .dropzone { min-height: 178px; } }
+    @media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition: none !important; } }
+  </style>
+</head>
+<body>
+  <main class="shell">
+    <header>
+      <div class="brand-mark" aria-hidden="true">MP3</div>
+      <h1>動画・画面録画 to MP3</h1>
+      <p class="subtitle">スマホの画面録画や動画から音声だけを取り出して、<br>MP3ファイルに変換します。</p>
+    </header>
+
+    <section class="card" aria-label="動画からMP3への変換">
+      <p class="step-label"><span class="step-number">1</span> 動画・画面録画ファイルを選択</p>
+      <div class="dropzone" id="dropzone">
+        <div class="file-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M10 13l5 3-5 3z"/></svg>
+        </div>
+        <div class="drop-title">動画・画面録画を選んでください</div>
+        <div class="drop-hint">iPhone・Androidのファイル選択に対応<br>パソコンではドラッグ＆ドロップも使えます</div>
+        <label class="file-button" for="fileInput">動画ファイルを選択</label>
+        <input id="fileInput" type="file" accept="video/*,.mp4,.mov,.m4v,.webm,.3gp,.3g2">
+      </div>
+      <div id="fileInfo" class="file-info" aria-live="polite">
+        <div id="fileName" class="file-name"></div>
+        <div id="fileSize" class="file-size"></div>
+      </div>
+
+      <div class="actions">
+        <p class="step-label"><span class="step-number">2</span> MP3に変換</p>
+        <button id="convertButton" class="primary-button" type="button" disabled>
+          <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>
+          MP3に変換する
+        </button>
+      </div>
+
+      <div id="statusArea" class="status-area" aria-live="polite">
+        <div class="status-line"><span id="statusLabel">準備中…</span><span id="progressLabel">0%</span></div>
+        <progress id="progressBar" max="100" value="0"></progress>
+        <div id="statusMessage" class="status-message">変換の準備をしています。</div>
+      </div>
+
+      <div id="result" class="result">
+        <div class="result-title">✓ 変換が完了しました</div>
+        <div id="resultName" class="result-name"></div>
+        <a id="downloadButton" class="download-button" href="#" download="audio.mp3">
+          <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5M12 15V3"/></svg>
+          MP3を保存する
+        </a>
+      </div>
+    </section>
+
+    <div class="notice">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22s8-4 8-11V5l-8-3-8 3v6c0 7 8 11 8 11z"/><path d="m9 12 2 2 4-4"/></svg>
+      <span>動画ファイルは端末内で変換され、サーバーにはアップロードされません。変換エンジンの読み込み時のみインターネット接続が必要です。</span>
+    </div>
+
+    <section class="help" aria-label="使い方">
+      <h2>使い方・ご注意</h2>
+      <p>1. スマホの画面録画（MP4・MOVなど）や動画を選び、「MP3に変換する」をタップします。</p>
+      <p>2. 変換完了後、「MP3を保存する」をタップします。</p>
+      <p>iPhoneでは「ファイル」アプリ、Androidでは通常「ダウンロード」に保存されます。保存先の表示はブラウザの設定によって異なります。</p>
+      <p>動画が長い・大きい場合は、端末のメモリ不足で変換できないことがあります。まずは短い動画でお試しください。</p>
+    </section>
+    <footer>動画・画面録画 to MP3 · 端末内変換</footer>
+  </main>
+
+  <script type="module">
+    const fileInput = document.getElementById('fileInput');
+    const dropzone = document.getElementById('dropzone');
+    const fileInfo = document.getElementById('fileInfo');
+    const fileName = document.getElementById('fileName');
+    const fileSize = document.getElementById('fileSize');
+    const convertButton = document.getElementById('convertButton');
+    const statusArea = document.getElementById('statusArea');
+    const statusLabel = document.getElementById('statusLabel');
+    const progressLabel = document.getElementById('progressLabel');
+    const progressBar = document.getElementById('progressBar');
+    const statusMessage = document.getElementById('statusMessage');
+    const result = document.getElementById('result');
+    const resultName = document.getElementById('resultName');
+    const downloadButton = document.getElementById('downloadButton');
+
+    let selectedFile = null;
+    let ffmpeg = null;
+    let ffmpegLoadPromise = null;
+    let outputUrl = null;
+    let converting = false;
+
+    const formatBytes = (bytes) => {
+      if (!Number.isFinite(bytes)) return '';
+      const units = ['B', 'KB', 'MB', 'GB'];
+      let value = bytes;
+      let unit = 0;
+      while (value >= 1024 && unit < units.length - 1) { value /= 1024; unit++; }
+      return `${value.toFixed(unit === 0 ? 0 : 1)} ${units[unit]}`;
+    };
+
+    const setStatus = (label, message, percent = 0, isError = false) => {
+      statusArea.classList.add('visible');
+      statusLabel.textContent = label;
+      statusMessage.textContent = message;
+      statusMessage.classList.toggle('error', isError);
+      const safePercent = Math.max(0, Math.min(100, Math.round(percent)));
+      progressBar.value = safePercent;
+      progressLabel.textContent = `${safePercent}%`;
+    };
+
+    const clearOutput = () => {
+      if (outputUrl) URL.revokeObjectURL(outputUrl);
+      outputUrl = null;
+      result.classList.remove('visible');
+      downloadButton.removeAttribute('href');
+    };
+
+    const chooseFile = (file) => {
+      if (!file) return;
+      if (!/\.(mp4|mov|m4v|webm|3gp|3g2)$/i.test(file.name) && !/^video\//i.test(file.type)) {
+        selectedFile = null;
+        fileInfo.classList.remove('visible');
+        convertButton.disabled = true;
+        clearOutput();
+        setStatus('ファイル形式を確認してください', 'MP4・MOVなどの動画ファイルを選択してください。', 0, true);
+        return;
+      }
+      selectedFile = file;
+      fileName.textContent = file.name;
+      fileSize.textContent = formatBytes(file.size);
+      fileInfo.classList.add('visible');
+      convertButton.disabled = false;
+      statusArea.classList.remove('visible');
+      result.classList.remove('visible');
+      clearOutput();
+    };
+
+    fileInput.addEventListener('change', (event) => chooseFile(event.target.files?.[0]));
+    for (const eventName of ['dragenter', 'dragover']) {
+      dropzone.addEventListener(eventName, (event) => { event.preventDefault(); dropzone.classList.add('dragover'); });
+    }
+    for (const eventName of ['dragleave', 'drop']) {
+      dropzone.addEventListener(eventName, (event) => { event.preventDefault(); dropzone.classList.remove('dragover'); });
+    }
+    dropzone.addEventListener('drop', (event) => chooseFile(event.dataTransfer?.files?.[0]));
+
+    async function loadEngine() {
+      if (ffmpeg) return ffmpeg;
+      if (ffmpegLoadPromise) return ffmpegLoadPromise;
+      ffmpegLoadPromise = (async () => {
+        setStatus('変換エンジンを読み込み中…', '初回は数十MB程度の読み込みが発生する場合があります。', 3);
+        const { FFmpeg } = await import('https://cdn.jsdelivr.net/npm/@ffmpeg/ffmpeg@0.12.10/dist/esm/index.js');
+        const engine = new FFmpeg();
+        engine.on('progress', ({ progress }) => {
+          if (converting && Number.isFinite(progress)) {
+            const percent = Math.max(5, Math.min(95, progress * 100));
+            setStatus('MP3に変換中…', '変換中です。ブラウザを閉じずにお待ちください。', percent);
+          }
+        });
+        engine.on('log', ({ message }) => {
+          // Keep detailed codec output out of the UI; errors are surfaced by exec().
+          if (message && /error|failed/i.test(message)) console.debug('[FFmpeg]', message);
+        });
+        const coreBase = 'https://cdn.jsdelivr.net/npm/@ffmpeg/core@0.12.6/dist/umd';
+        const toBlobURL = async (url, mimeType) => {
+          const response = await fetch(url);
+          if (!response.ok) throw new Error(`変換エンジンを取得できませんでした (${response.status})`);
+          const blob = new Blob([await response.arrayBuffer()], { type: mimeType });
+          return URL.createObjectURL(blob);
+        };
+        const coreURL = await toBlobURL(`${coreBase}/ffmpeg-core.js`, 'text/javascript');
+        const wasmURL = await toBlobURL(`${coreBase}/ffmpeg-core.wasm`, 'application/wasm');
+        try {
+          await engine.load({ coreURL, wasmURL });
+        } finally {
+          URL.revokeObjectURL(coreURL);
+          URL.revokeObjectURL(wasmURL);
+        }
+        ffmpeg = engine;
+        return engine;
+      })();
+      try {
+        return await ffmpegLoadPromise;
+      } catch (error) {
+        ffmpegLoadPromise = null;
+        throw error;
+      }
+    }
+
+    convertButton.addEventListener('click', async () => {
+      if (!selectedFile || converting) return;
+      converting = true;
+      convertButton.disabled = true;
+      clearOutput();
+      setStatus('変換の準備中…', '動画を読み込んでいます。', 1);
+      const fileExt = (selectedFile.name.match(/\.([^.]+)$/)?.[1] || 'video').toLowerCase().replace(/[^a-z0-9]/g, '') || 'video';
+      const inputName = `input_${Date.now()}.${fileExt}`;
+      const outputName = `output_${Date.now()}.mp3`;
+      try {
+        const engine = await loadEngine();
+        setStatus('動画を読み込み中…', '端末内で動画を処理しています。', 5);
+        const buffer = await selectedFile.arrayBuffer();
+        await engine.writeFile(inputName, new Uint8Array(buffer));
+        setStatus('MP3に変換中…', '動画の長さや端末の性能によって時間がかかります。', 8);
+        await engine.exec([
+          '-hide_banner', '-y', '-i', inputName,
+          '-map', '0:a:0', '-vn', '-codec:a', 'libmp3lame', '-q:a', '2',
+          outputName
+        ]);
+        setStatus('MP3を準備中…', '保存用ファイルを作成しています。', 97);
+        const data = await engine.readFile(outputName);
+        const audioBlob = new Blob([data], { type: 'audio/mpeg' });
+        outputUrl = URL.createObjectURL(audioBlob);
+        const baseName = selectedFile.name.replace(/\.[^.]+$/, '') || 'audio';
+        const finalName = `${baseName}.mp3`;
+        downloadButton.href = outputUrl;
+        downloadButton.download = finalName;
+        resultName.textContent = `${finalName} · ${formatBytes(audioBlob.size)}`;
+        result.classList.add('visible');
+        setStatus('変換完了', '下のボタンからMP3ファイルを保存できます。', 100);
+        try { await engine.deleteFile(inputName); } catch {}
+        try { await engine.deleteFile(outputName); } catch {}
+      } catch (error) {
+        console.error(error);
+        const message = String(error?.message || error || '不明なエラー');
+        const noAudio = /does not contain any stream|matches no streams|Stream map/i.test(message);
+        setStatus('変換できませんでした', noAudio
+          ? 'この動画から音声を読み取れませんでした。音声入りのMP4を選んでください。'
+          : '通信状態を確認して再試行してください。大きな動画の場合は、短くしてからお試しください。', 0, true);
+      } finally {
+        converting = false;
+        convertButton.disabled = !selectedFile;
+      }
+    });
+
+    window.addEventListener('beforeunload', () => { if (outputUrl) URL.revokeObjectURL(outputUrl); });
+
+    if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
+      window.addEventListener('load', () => navigator.serviceWorker.register('./sw.js').catch((error) => console.debug('Service worker registration skipped:', error)));
+    }
+  </script>
+</body>
+</html>
